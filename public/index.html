@@ -1,1 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Editor de Cartelas - AcroRIP V9</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #181a1f;
+      color: #e4e6eb;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      margin: 0;
+    }
+    .painel {
+      width: 320px;
+      background: #22252c;
+      padding: 16px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    label {
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    input, button {
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #3a3f4b;
+      background: #181a1f;
+      color: #fff;
+    }
+    button {
+      background: #10b981;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    button:hover {
+      background: #059669;
+    }
+    .workspace {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: auto;
+      background: #111317;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    /* Quadriculado apenas visual para indicar transparência no canvas */
+    canvas {
+      max-height: 85vh;
+      width: auto;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+      background-image:
+        linear-gradient(45deg, #ccc 25%, transparent 25%),
+        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ccc 75%),
+        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #fff;
+    }
+    #status {
+      font-size: 12px;
+      color: #34d399;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
 
+  <div class="painel">
+    <h3>Configuração da Cartela</h3>
+
+    <label>1. Imagem / Print do Adesivo:
+      <input type="file" id="inputImagem" accept="image/*">
+    </label>
+
+    <label>Tolerância Remoção de Branco (0 = desligado):
+      <input type="range" id="tolerancia" min="0" max="80" value="35">
+    </label>
+
+    <label>Largura da Folha (mm):
+      <input type="number" id="folhaW" value="210">
+    </label>
+
+    <label>Altura da Folha (mm):
+      <input type="number" id="folhaH" value="297">
+    </label>
+
+    <label>Largura do Adesivo (mm):
+      <input type="number" id="itemW" value="15" step="0.5">
+    </label>
+
+    <label>Altura do Adesivo (mm):
+      <input type="number" id="itemH" value="20" step="0.5">
+    </label>
+
+    <label>Espaçamento entre Adesivos (mm):
+      <input type="number" id="gap" value="3" step="0.5">
+    </label>
+
+    <label>Margem da Folha (mm):
+      <input type="number" id="margem" value="10" step="1">
+    </label>
+
+    <label>Nome do Arquivo Final:
+      <input type="text" id="nomeArquivo" value="cartela_unhas_01">
+    </label>
+
+    <button id="btnExportar">Gerar PNG Transparente (300 DPI)</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="workspace">
+    <canvas id="prancha"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('prancha');
+    const ctx = canvas.getContext('2d');
+    const DPI = 300;
+    const mmToPx = (mm) => Math.round((mm * DPI) / 25.4);
+
+    let imagemOriginal = null;
+
+    function limparFundoBranco(img, tolerancia) {
+      const off = document.createElement('canvas');
+      off.width = img.width;
+      off.height = img.height;
+      const oCtx = off.getContext('2d');
+      oCtx.drawImage(img, 0, 0);
+
+      if (tolerancia <= 0) return off;
+
+      const imgData = oCtx.getImageData(0, 0, off.width, off.height);
+      const data = imgData.data;
+      const limite = 255 - tolerancia;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        if (r >= limite && g >= limite && b >= limite) {
+          data[i + 3] = 0;
+        }
+      }
+
+      oCtx.putImageData(imgData, 0, 0);
+      return off;
+    }
+
+    function renderizarPrancha() {
+      const fW = parseFloat(document.getElementById('folhaW').value) || 210;
+      const fH = parseFloat(document.getElementById('folhaH').value) || 297;
+      const iW = parseFloat(document.getElementById('itemW').value) || 15;
+      const iH = parseFloat(document.getElementById('itemH').value) || 20;
+      const gap = parseFloat(document.getElementById('gap').value) || 3;
+      const margem = parseFloat(document.getElementById('margem').value) || 10;
+      const tolerancia = parseInt(document.getElementById('tolerancia').value, 10);
+
+      canvas.width = mmToPx(fW);
+      canvas.height = mmToPx(fH);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!imagemOriginal) return;
+
+      const arteLimpa = limparFundoBranco(imagemOriginal, tolerancia);
+
+      const mPx = mmToPx(margem);
+      const wPx = mmToPx(iW);
+      const hPx = mmToPx(iH);
+      const gPx = mmToPx(gap);
+
+      for (let y = mPx; y + hPx <= canvas.height - mPx; y += hPx + gPx) {
+        for (let x = mPx; x + wPx <= canvas.width - mPx; x += wPx + gPx) {
+          ctx.drawImage(arteLimpa, x, y, wPx, hPx);
+        }
+      }
+    }
+
+    document.getElementById('inputImagem').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          imagemOriginal = img;
+          renderizarPrancha();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    ['tolerancia', 'folhaW', 'folhaH', 'itemW', 'itemH', 'gap', 'margem'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderizarPrancha);
+    });
+
+    document.getElementById('btnExportar').addEventListener('click', async () => {
+      const status = document.getElementById('status');
+      status.textContent = 'Processando PNG 300 DPI...';
+
+      const payload = {
+        imageBase64: canvas.toDataURL('image/png'),
+        nomeArquivo: document.getElementById('nomeArquivo').value,
+        larguraMm: parseFloat(document.getElementById('folhaW').value),
+        alturaMm: parseFloat(document.getElementById('folhaH').value)
+      };
+
+      try {
+        const resp = await fetch('/api/exportar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const res = await resp.json();
+        if (res.sucesso) {
+          status.textContent = `Salvo: ${res.arquivo} (${res.dimensoesPx})`;
+        } else {
+          status.textContent = `Erro: ${res.erro}`;
+        }
+      } catch (err) {
+        status.textContent = 'Erro de conexão com o servidor local.';
+      }
+    });
+
+    renderizarPrancha();
+  </script>
+</body>
+</html>
