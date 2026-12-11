@@ -168,6 +168,11 @@
         <button type="button" id="btnFlipV">Espelhar V</button>
       </div>
 
+      <div class="row-btns">
+        <button type="button" id="btnRemoverFundoBranco">Remover Fundo Branco</button>
+        <button type="button" id="btnRestaurarFundo">Restaurar Original</button>
+      </div>
+
       <label>Rotação desta imagem (graus):
         <input type="number" id="rotacaoItem" value="0" step="15" min="-360" max="360">
       </label>
@@ -235,6 +240,64 @@
 
     let estampas = [];
     let indiceAtivo = -1;
+
+    function removerFundoBrancoBorda(img, tolerancia = 45) {
+      const off = document.createElement('canvas');
+      off.width = img.width;
+      off.height = img.height;
+      const oCtx = off.getContext('2d');
+      oCtx.drawImage(img, 0, 0);
+
+      const w = off.width;
+      const h = off.height;
+      const imgData = oCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      const visitado = new Uint8Array(w * h);
+      const fila = [];
+
+      const enfileirar = (x, y) => {
+        const idx = y * w + x;
+        if (!visitado[idx]) {
+          visitado[idx] = 1;
+          fila.push(idx);
+        }
+      };
+
+      for (let x = 0; x < w; x++) {
+        enfileirar(x, 0);
+        enfileirar(x, h - 1);
+      }
+      for (let y = 0; y < h; y++) {
+        enfileirar(0, y);
+        enfileirar(w - 1, y);
+      }
+
+      const limite = 255 - tolerancia;
+
+      while (fila.length > 0) {
+        const atual = fila.pop();
+        const pos = atual * 4;
+        const r = data[pos];
+        const g = data[pos + 1];
+        const b = data[pos + 2];
+
+        if (r >= limite && g >= limite && b >= limite) {
+          data[pos + 3] = 0;
+
+          const x = atual % w;
+          const y = Math.floor(atual / w);
+
+          if (x > 0 && !visitado[atual - 1]) { visitado[atual - 1] = 1; fila.push(atual - 1); }
+          if (x < w - 1 && !visitado[atual + 1]) { visitado[atual + 1] = 1; fila.push(atual + 1); }
+          if (y > 0 && !visitado[atual - w]) { visitado[atual - w] = 1; fila.push(atual - w); }
+          if (y < h - 1 && !visitado[atual + w]) { visitado[atual + w] = 1; fila.push(atual + w); }
+        }
+      }
+
+      oCtx.putImageData(imgData, 0, 0);
+      return off;
+    }
 
     function desenharAdesivo(img, x, y, w, h, flipH, flipV, rotacaoDeg) {
       ctx.save();
@@ -391,6 +454,7 @@
             estampas.push({
               nome: file.name,
               img,
+              imgOriginal: img,
               flipH: false,
               flipV: false,
               rotacao: 0,
@@ -430,6 +494,25 @@
       estampas[indiceAtivo].flipV = !estampas[indiceAtivo].flipV;
       atualizarListaUI();
       renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('btnRemoverFundoBranco').addEventListener('click', () => {
+      if (indiceAtivo < 0) return;
+      const item = estampas[indiceAtivo];
+      if (!item.imgOriginal) item.imgOriginal = item.img;
+      item.img = removerFundoBrancoBorda(item.imgOriginal, 45);
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('btnRestaurarFundo').addEventListener('click', () => {
+      if (indiceAtivo < 0) return;
+      const item = estampas[indiceAtivo];
+      if (item.imgOriginal) {
+        item.img = item.imgOriginal;
+        atualizarListaUI();
+        renderizarPrancha(document.getElementById('mostrarGuias').checked);
+      }
     });
 
     document.getElementById('rotacaoItem').addEventListener('input', (e) => {
