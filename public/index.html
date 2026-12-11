@@ -182,18 +182,6 @@
       </label>
     </div>
 
-    <label>Cor do Fundo para Remover:
-      <select id="corFundo">
-        <option value="nenhum">Não remover fundo</option>
-        <option value="preto" selected>Fundo Preto (estilo referência)</option>
-        <option value="branco">Fundo Branco</option>
-      </select>
-    </label>
-
-    <label>Tolerância de Cor (0 a 100):
-      <input type="range" id="tolerancia" min="0" max="100" value="35">
-    </label>
-
     <label>Folha Largura / Altura (mm):
       <div style="display:flex; gap:8px;">
         <input type="number" id="folhaW" value="211" style="width:50%;">
@@ -248,47 +236,14 @@
     let estampas = [];
     let indiceAtivo = -1;
 
-    function limparFundo(img, modoCor, tolerancia) {
-      const off = document.createElement('canvas');
-      off.width = img.width;
-      off.height = img.height;
-      const oCtx = off.getContext('2d');
-      oCtx.drawImage(img, 0, 0);
-
-      if (modoCor === 'nenhum' || tolerancia <= 0) return off;
-
-      const imgData = oCtx.getImageData(0, 0, off.width, off.height);
-      const data = imgData.data;
-
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
-
-        if (modoCor === 'preto') {
-          if (r <= tolerancia && g <= tolerancia && b <= tolerancia) {
-            data[i + 3] = 0;
-          }
-        } else if (modoCor === 'branco') {
-          const limite = 255 - tolerancia;
-          if (r >= limite && g >= limite && b >= limite) {
-            data[i + 3] = 0;
-          }
-        }
-      }
-
-      oCtx.putImageData(imgData, 0, 0);
-      return off;
-    }
-
-    function desenharAdesivo(fonteCanvas, x, y, w, h, flipH, flipV, rotacaoDeg) {
+    function desenharAdesivo(img, x, y, w, h, flipH, flipV, rotacaoDeg) {
       ctx.save();
       const cx = x + w / 2;
       const cy = y + h / 2;
       ctx.translate(cx, cy);
       ctx.rotate((rotacaoDeg * Math.PI) / 180);
       ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-      ctx.drawImage(fonteCanvas, -w / 2, -h / 2, w, h);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
       ctx.restore();
     }
 
@@ -363,8 +318,6 @@
       const gapGrupo = parseFloat(document.getElementById('gapGrupo').value) || 7;
       const gapV = parseFloat(document.getElementById('gapV').value) || 0.5;
       const margem = parseFloat(document.getElementById('margem').value) || 8;
-      const modoCor = document.getElementById('corFundo').value;
-      const tolerancia = parseInt(document.getElementById('tolerancia').value, 10);
 
       canvas.width = mmToPx(fW);
       canvas.height = mmToPx(fH);
@@ -383,10 +336,9 @@
       const paresParaDesenhar = [];
       estampas.forEach((est) => {
         const qtd = Math.max(0, parseInt(est.qtdPares, 10) || 0);
-        const arteLimpa = limparFundo(est.img, modoCor, tolerancia);
         for (let q = 0; q < qtd; q++) {
           paresParaDesenhar.push({
-            canvas: arteLimpa,
+            img: est.img,
             flipH: est.flipH,
             flipV: est.flipV,
             rotacao: est.rotacao,
@@ -402,9 +354,9 @@
           const xEsq = x;
           const xDir = x + wPx + parPx;
 
-          desenharAdesivo(par.canvas, xEsq, y, wPx, hPx, par.flipH, par.flipV, par.rotacao);
+          desenharAdesivo(par.img, xEsq, y, wPx, hPx, par.flipH, par.flipV, par.rotacao);
           desenharAdesivo(
-            par.canvas,
+            par.img,
             xDir,
             y,
             wPx,
@@ -501,7 +453,7 @@
       renderizarPrancha(document.getElementById('mostrarGuias').checked);
     });
 
-    ['corFundo', 'tolerancia', 'folhaW', 'folhaH', 'itemW', 'itemH', 'gapPar', 'gapGrupo', 'gapV', 'margem', 'mostrarGuias'].forEach((id) => {
+    ['folhaW', 'folhaH', 'itemW', 'itemH', 'gapPar', 'gapGrupo', 'gapV', 'margem', 'mostrarGuias'].forEach((id) => {
       document.getElementById(id).addEventListener('input', () => {
         renderizarPrancha(document.getElementById('mostrarGuias').checked);
       });
