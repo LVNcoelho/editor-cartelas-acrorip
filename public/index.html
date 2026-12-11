@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Editor de Cartelas - AcroRIP V9</title>
+  <title>Editor de Cartelas Unhas - AcroRIP V9</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -14,13 +14,13 @@
       margin: 0;
     }
     .painel {
-      width: 320px;
+      width: 340px;
       background: #22252c;
       padding: 16px;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     label {
       font-size: 13px;
@@ -28,19 +28,28 @@
       flex-direction: column;
       gap: 4px;
     }
-    input, button {
+    input, select, button {
       padding: 8px;
       border-radius: 4px;
       border: 1px solid #3a3f4b;
       background: #181a1f;
       color: #fff;
     }
+    .check-row {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+    }
+    .check-row input {
+      width: auto;
+      margin: 0;
+    }
     button {
       background: #10b981;
       border: none;
       font-weight: bold;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     button:hover {
       background: #059669;
@@ -55,7 +64,6 @@
       padding: 20px;
       border-radius: 8px;
     }
-    /* Quadriculado apenas visual para indicar transparência no canvas */
     canvas {
       max-height: 85vh;
       width: auto;
@@ -79,38 +87,55 @@
 <body>
 
   <div class="painel">
-    <h3>Configuração da Cartela</h3>
+    <h3>Cartela de Unhas (AcroRIP V9)</h3>
 
     <label>1. Imagem / Print do Adesivo:
       <input type="file" id="inputImagem" accept="image/*">
     </label>
 
-    <label>Tolerância Remoção de Branco (0 = desligado):
-      <input type="range" id="tolerancia" min="0" max="80" value="35">
+    <label>Cor do Fundo para Remover:
+      <select id="corFundo">
+        <option value="nenhum">Não remover fundo</option>
+        <option value="preto" selected>Fundo Preto (estilo referência)</option>
+        <option value="branco">Fundo Branco</option>
+      </select>
     </label>
 
-    <label>Largura da Folha (mm):
-      <input type="number" id="folhaW" value="210">
+    <label>Tolerância de Cor (0 a 100):
+      <input type="range" id="tolerancia" min="0" max="100" value="35">
     </label>
 
-    <label>Altura da Folha (mm):
-      <input type="number" id="folhaH" value="297">
+    <label>Folha Largura / Altura (mm):
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="folhaW" value="210" style="width:50%;">
+        <input type="number" id="folhaH" value="297" style="width:50%;">
+      </div>
     </label>
 
-    <label>Largura do Adesivo (mm):
-      <input type="number" id="itemW" value="15" step="0.5">
+    <label>Adesivo Largura / Altura (mm):
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="itemW" value="14" step="0.5" style="width:50%;">
+        <input type="number" id="itemH" value="18" step="0.5" style="width:50%;">
+      </div>
     </label>
 
-    <label>Altura do Adesivo (mm):
-      <input type="number" id="itemH" value="20" step="0.5">
+    <label>Espaço no Par / Entre Pares (mm):
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="gapPar" value="2" step="0.5" style="width:50%;">
+        <input type="number" id="gapGrupo" value="8" step="0.5" style="width:50%;">
+      </div>
     </label>
 
-    <label>Espaçamento entre Adesivos (mm):
-      <input type="number" id="gap" value="3" step="0.5">
+    <label>Espaço Vertical / Margem (mm):
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="gapV" value="6" step="0.5" style="width:50%;">
+        <input type="number" id="margem" value="10" step="1" style="width:50%;">
+      </div>
     </label>
 
-    <label>Margem da Folha (mm):
-      <input type="number" id="margem" value="10" step="1">
+    <label class="check-row">
+      <input type="checkbox" id="mostrarGuias" checked>
+      Mostrar linhas de guia na tela (não saem na impressão)
     </label>
 
     <label>Nome do Arquivo Final:
@@ -133,26 +158,32 @@
 
     let imagemOriginal = null;
 
-    function limparFundoBranco(img, tolerancia) {
+    function limparFundo(img, modoCor, tolerancia) {
       const off = document.createElement('canvas');
       off.width = img.width;
       off.height = img.height;
       const oCtx = off.getContext('2d');
       oCtx.drawImage(img, 0, 0);
 
-      if (tolerancia <= 0) return off;
+      if (modoCor === 'nenhum' || tolerancia <= 0) return off;
 
       const imgData = oCtx.getImageData(0, 0, off.width, off.height);
       const data = imgData.data;
-      const limite = 255 - tolerancia;
 
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i];
         const g = data[i + 1];
         const b = data[i + 2];
 
-        if (r >= limite && g >= limite && b >= limite) {
-          data[i + 3] = 0;
+        if (modoCor === 'preto') {
+          if (r <= tolerancia && g <= tolerancia && b <= tolerancia) {
+            data[i + 3] = 0;
+          }
+        } else if (modoCor === 'branco') {
+          const limite = 255 - tolerancia;
+          if (r >= limite && g >= limite && b >= limite) {
+            data[i + 3] = 0;
+          }
         }
       }
 
@@ -160,32 +191,51 @@
       return off;
     }
 
-    function renderizarPrancha() {
+    function renderizarPrancha(incluirGuias = true) {
       const fW = parseFloat(document.getElementById('folhaW').value) || 210;
       const fH = parseFloat(document.getElementById('folhaH').value) || 297;
-      const iW = parseFloat(document.getElementById('itemW').value) || 15;
-      const iH = parseFloat(document.getElementById('itemH').value) || 20;
-      const gap = parseFloat(document.getElementById('gap').value) || 3;
+      const iW = parseFloat(document.getElementById('itemW').value) || 14;
+      const iH = parseFloat(document.getElementById('itemH').value) || 18;
+      const gapPar = parseFloat(document.getElementById('gapPar').value) || 2;
+      const gapGrupo = parseFloat(document.getElementById('gapGrupo').value) || 8;
+      const gapV = parseFloat(document.getElementById('gapV').value) || 6;
       const margem = parseFloat(document.getElementById('margem').value) || 10;
+      const modoCor = document.getElementById('corFundo').value;
       const tolerancia = parseInt(document.getElementById('tolerancia').value, 10);
 
       canvas.width = mmToPx(fW);
       canvas.height = mmToPx(fH);
-
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       if (!imagemOriginal) return;
 
-      const arteLimpa = limparFundoBranco(imagemOriginal, tolerancia);
+      const arteLimpa = limparFundo(imagemOriginal, modoCor, tolerancia);
 
       const mPx = mmToPx(margem);
       const wPx = mmToPx(iW);
       const hPx = mmToPx(iH);
-      const gPx = mmToPx(gap);
+      const parPx = mmToPx(gapPar);
+      const grupoPx = mmToPx(gapGrupo);
+      const vPx = mmToPx(gapV);
+      const larguraPar = (wPx * 2) + parPx;
 
-      for (let y = mPx; y + hPx <= canvas.height - mPx; y += hPx + gPx) {
-        for (let x = mPx; x + wPx <= canvas.width - mPx; x += wPx + gPx) {
-          ctx.drawImage(arteLimpa, x, y, wPx, hPx);
+      for (let y = mPx; y + hPx <= canvas.height - mPx; y += hPx + vPx) {
+        for (let x = mPx; x + larguraPar <= canvas.width - mPx; x += larguraPar + grupoPx) {
+          const xEsq = x;
+          const xDir = x + wPx + parPx;
+
+          ctx.drawImage(arteLimpa, xEsq, y, wPx, hPx);
+          ctx.drawImage(arteLimpa, xDir, y, wPx, hPx);
+
+          if (incluirGuias) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 200, 255, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.strokeRect(xEsq, y, wPx, hPx);
+            ctx.strokeRect(xDir, y, wPx, hPx);
+            ctx.restore();
+          }
         }
       }
     }
@@ -198,23 +248,30 @@
         const img = new Image();
         img.onload = () => {
           imagemOriginal = img;
-          renderizarPrancha();
+          renderizarPrancha(document.getElementById('mostrarGuias').checked);
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     });
 
-    ['tolerancia', 'folhaW', 'folhaH', 'itemW', 'itemH', 'gap', 'margem'].forEach((id) => {
-      document.getElementById(id).addEventListener('input', renderizarPrancha);
+    ['corFundo', 'tolerancia', 'folhaW', 'folhaH', 'itemW', 'itemH', 'gapPar', 'gapGrupo', 'gapV', 'margem', 'mostrarGuias'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        renderizarPrancha(document.getElementById('mostrarGuias').checked);
+      });
     });
 
     document.getElementById('btnExportar').addEventListener('click', async () => {
       const status = document.getElementById('status');
-      status.textContent = 'Processando PNG 300 DPI...';
+      status.textContent = 'Gerando PNG limpo (sem guias) a 300 DPI...';
+
+      // Garante que nenhuma linha de guia vá para o arquivo final
+      renderizarPrancha(false);
+      const imagemSemGuias = canvas.toDataURL('image/png');
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
 
       const payload = {
-        imageBase64: canvas.toDataURL('image/png'),
+        imageBase64: imagemSemGuias,
         nomeArquivo: document.getElementById('nomeArquivo').value,
         larguraMm: parseFloat(document.getElementById('folhaW').value),
         alturaMm: parseFloat(document.getElementById('folhaH').value)
@@ -238,7 +295,7 @@
       }
     });
 
-    renderizarPrancha();
+    renderizarPrancha(true);
   </script>
 </body>
 </html>
