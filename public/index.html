@@ -14,13 +14,18 @@
       margin: 0;
     }
     .painel {
-      width: 340px;
+      width: 390px;
       background: #22252c;
       padding: 16px;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    h3, h4 {
+      margin: 4px 0;
     }
     label {
       font-size: 13px;
@@ -35,6 +40,63 @@
       background: #181a1f;
       color: #fff;
     }
+    .row-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .row-btns button {
+      flex: 1;
+      min-width: 90px;
+      margin-top: 0;
+      background: #2c313c;
+      border: 1px solid #454c5c;
+      font-weight: normal;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .row-btns button:hover {
+      background: #373d4b;
+    }
+    .lista-estampas {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #181a1f;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #323742;
+    }
+    .item-estampa {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      background: #22252c;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .item-estampa.ativa {
+      border: 1px solid #10b981;
+      background: #1a2b26;
+    }
+    .item-estampa button {
+      padding: 4px 8px;
+      margin: 0;
+      font-size: 11px;
+      background: #7f1d1d;
+    }
+    .box-individual {
+      background: #181a1f;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #323742;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     .check-row {
       flex-direction: row;
       align-items: center;
@@ -44,14 +106,14 @@
       width: auto;
       margin: 0;
     }
-    button {
+    .btn-exportar {
       background: #10b981;
       border: none;
       font-weight: bold;
       cursor: pointer;
       margin-top: 6px;
     }
-    button:hover {
+    .btn-exportar:hover {
       background: #059669;
     }
     .workspace {
@@ -89,9 +151,36 @@
   <div class="painel">
     <h3>Cartela de Unhas (AcroRIP V9)</h3>
 
-    <label>1. Imagem / Print do Adesivo:
-      <input type="file" id="inputImagem" accept="image/*">
+    <label>1. Carregar Imagem / Ficheiro:
+      <input type="file" id="inputImagem" accept="image/*" multiple>
     </label>
+
+    <div class="lista-estampas" id="listaEstampas">
+      <span style="font-size:12px; color:#9ca3af;">Nenhuma imagem carregada ainda.</span>
+    </div>
+
+    <div class="box-individual">
+      <h4>Formatar Imagem Selecionada (1 a 1)</h4>
+
+      <div class="row-btns">
+        <button type="button" id="btnGirar90">Girar +90°</button>
+        <button type="button" id="btnFlipH">Espelhar H</button>
+        <button type="button" id="btnFlipV">Espelhar V</button>
+      </div>
+
+      <label>Rotação desta imagem (graus):
+        <input type="number" id="rotacaoItem" value="0" step="15" min="-360" max="360">
+      </label>
+
+      <label>Quantidade de pares desta imagem (0 = não usar):
+        <input type="number" id="qtdParesItem" value="4" min="0" max="200">
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="frenteAFrenteItem" checked>
+        Colocar par uma de frente para a outra (espelhado)
+      </label>
+    </div>
 
     <label>Cor do Fundo para Remover:
       <select id="corFundo">
@@ -107,29 +196,29 @@
 
     <label>Folha Largura / Altura (mm):
       <div style="display:flex; gap:8px;">
-        <input type="number" id="folhaW" value="210" style="width:50%;">
-        <input type="number" id="folhaH" value="297" style="width:50%;">
+        <input type="number" id="folhaW" value="211" style="width:50%;">
+        <input type="number" id="folhaH" value="300" style="width:50%;">
       </div>
     </label>
 
     <label>Adesivo Largura / Altura (mm):
       <div style="display:flex; gap:8px;">
-        <input type="number" id="itemW" value="14" step="0.5" style="width:50%;">
-        <input type="number" id="itemH" value="18" step="0.5" style="width:50%;">
+        <input type="number" id="itemW" value="12" step="0.5" style="width:50%;">
+        <input type="number" id="itemH" value="16" step="0.5" style="width:50%;">
       </div>
     </label>
 
     <label>Espaço no Par / Entre Pares (mm):
       <div style="display:flex; gap:8px;">
-        <input type="number" id="gapPar" value="2" step="0.5" style="width:50%;">
-        <input type="number" id="gapGrupo" value="8" step="0.5" style="width:50%;">
+        <input type="number" id="gapPar" value="1" step="0.5" style="width:50%;">
+        <input type="number" id="gapGrupo" value="7" step="0.5" style="width:50%;">
       </div>
     </label>
 
     <label>Espaço Vertical / Margem (mm):
       <div style="display:flex; gap:8px;">
-        <input type="number" id="gapV" value="6" step="0.5" style="width:50%;">
-        <input type="number" id="margem" value="10" step="1" style="width:50%;">
+        <input type="number" id="gapV" value="0.5" step="0.5" style="width:50%;">
+        <input type="number" id="margem" value="8" step="1" style="width:50%;">
       </div>
     </label>
 
@@ -142,7 +231,7 @@
       <input type="text" id="nomeArquivo" value="cartela_unhas_01">
     </label>
 
-    <button id="btnExportar">Gerar PNG Transparente (300 DPI)</button>
+    <button class="btn-exportar" id="btnExportar">Gerar PNG Transparente (300 DPI)</button>
     <div id="status"></div>
   </div>
 
@@ -156,7 +245,8 @@
     const DPI = 300;
     const mmToPx = (mm) => Math.round((mm * DPI) / 25.4);
 
-    let imagemOriginal = null;
+    let estampas = [];
+    let indiceAtivo = -1;
 
     function limparFundo(img, modoCor, tolerancia) {
       const off = document.createElement('canvas');
@@ -191,15 +281,88 @@
       return off;
     }
 
+    function desenharAdesivo(fonteCanvas, x, y, w, h, flipH, flipV, rotacaoDeg) {
+      ctx.save();
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      ctx.translate(cx, cy);
+      ctx.rotate((rotacaoDeg * Math.PI) / 180);
+      ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+      ctx.drawImage(fonteCanvas, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+
+    function sincronizarCamposItemAtivo() {
+      const rotInput = document.getElementById('rotacaoItem');
+      const qtdInput = document.getElementById('qtdParesItem');
+      const frenteCheck = document.getElementById('frenteAFrenteItem');
+
+      if (indiceAtivo < 0 || !estampas[indiceAtivo]) {
+        rotInput.value = 0;
+        qtdInput.value = 0;
+        frenteCheck.checked = true;
+        return;
+      }
+
+      const item = estampas[indiceAtivo];
+      rotInput.value = item.rotacao;
+      qtdInput.value = item.qtdPares;
+      frenteCheck.checked = item.frenteAFrente;
+    }
+
+    function atualizarListaUI() {
+      const container = document.getElementById('listaEstampas');
+      if (estampas.length === 0) {
+        container.innerHTML = '<span style="font-size:12px; color:#9ca3af;">Nenhuma imagem carregada ainda.</span>';
+        return;
+      }
+
+      container.innerHTML = '';
+      estampas.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item-estampa' + (idx === indiceAtivo ? ' ativa' : '');
+
+        const nomeSpan = document.createElement('span');
+        const info = `${item.qtdPares} par(es) | ${item.rotacao}°${item.frenteAFrente ? ' | Frente' : ''}`;
+        nomeSpan.textContent = `${idx + 1}. ${item.nome} (${info})`;
+        nomeSpan.onclick = () => {
+          indiceAtivo = idx;
+          sincronizarCamposItemAtivo();
+          atualizarListaUI();
+          renderizarPrancha(document.getElementById('mostrarGuias').checked);
+        };
+
+        const btnRemover = document.createElement('button');
+        btnRemover.type = 'button';
+        btnRemover.textContent = 'X';
+        btnRemover.onclick = (e) => {
+          e.stopPropagation();
+          estampas.splice(idx, 1);
+          if (estampas.length === 0) {
+            indiceAtivo = -1;
+          } else if (indiceAtivo >= estampas.length) {
+            indiceAtivo = estampas.length - 1;
+          }
+          sincronizarCamposItemAtivo();
+          atualizarListaUI();
+          renderizarPrancha(document.getElementById('mostrarGuias').checked);
+        };
+
+        div.appendChild(nomeSpan);
+        div.appendChild(btnRemover);
+        container.appendChild(div);
+      });
+    }
+
     function renderizarPrancha(incluirGuias = true) {
-      const fW = parseFloat(document.getElementById('folhaW').value) || 210;
-      const fH = parseFloat(document.getElementById('folhaH').value) || 297;
-      const iW = parseFloat(document.getElementById('itemW').value) || 14;
-      const iH = parseFloat(document.getElementById('itemH').value) || 18;
-      const gapPar = parseFloat(document.getElementById('gapPar').value) || 2;
-      const gapGrupo = parseFloat(document.getElementById('gapGrupo').value) || 8;
-      const gapV = parseFloat(document.getElementById('gapV').value) || 6;
-      const margem = parseFloat(document.getElementById('margem').value) || 10;
+      const fW = parseFloat(document.getElementById('folhaW').value) || 211;
+      const fH = parseFloat(document.getElementById('folhaH').value) || 300;
+      const iW = parseFloat(document.getElementById('itemW').value) || 12;
+      const iH = parseFloat(document.getElementById('itemH').value) || 16;
+      const gapPar = parseFloat(document.getElementById('gapPar').value) || 1;
+      const gapGrupo = parseFloat(document.getElementById('gapGrupo').value) || 7;
+      const gapV = parseFloat(document.getElementById('gapV').value) || 0.5;
+      const margem = parseFloat(document.getElementById('margem').value) || 8;
       const modoCor = document.getElementById('corFundo').value;
       const tolerancia = parseInt(document.getElementById('tolerancia').value, 10);
 
@@ -207,9 +370,7 @@
       canvas.height = mmToPx(fH);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      if (!imagemOriginal) return;
-
-      const arteLimpa = limparFundo(imagemOriginal, modoCor, tolerancia);
+      if (estampas.length === 0) return;
 
       const mPx = mmToPx(margem);
       const wPx = mmToPx(iW);
@@ -219,13 +380,39 @@
       const vPx = mmToPx(gapV);
       const larguraPar = (wPx * 2) + parPx;
 
-      for (let y = mPx; y + hPx <= canvas.height - mPx; y += hPx + vPx) {
-        for (let x = mPx; x + larguraPar <= canvas.width - mPx; x += larguraPar + grupoPx) {
+      const paresParaDesenhar = [];
+      estampas.forEach((est) => {
+        const qtd = Math.max(0, parseInt(est.qtdPares, 10) || 0);
+        const arteLimpa = limparFundo(est.img, modoCor, tolerancia);
+        for (let q = 0; q < qtd; q++) {
+          paresParaDesenhar.push({
+            canvas: arteLimpa,
+            flipH: est.flipH,
+            flipV: est.flipV,
+            rotacao: est.rotacao,
+            frenteAFrente: est.frenteAFrente
+          });
+        }
+      });
+
+      let idxPar = 0;
+      for (let y = mPx; y + hPx <= canvas.height - mPx && idxPar < paresParaDesenhar.length; y += hPx + vPx) {
+        for (let x = mPx; x + larguraPar <= canvas.width - mPx && idxPar < paresParaDesenhar.length; x += larguraPar + grupoPx) {
+          const par = paresParaDesenhar[idxPar++];
           const xEsq = x;
           const xDir = x + wPx + parPx;
 
-          ctx.drawImage(arteLimpa, xEsq, y, wPx, hPx);
-          ctx.drawImage(arteLimpa, xDir, y, wPx, hPx);
+          desenharAdesivo(par.canvas, xEsq, y, wPx, hPx, par.flipH, par.flipV, par.rotacao);
+          desenharAdesivo(
+            par.canvas,
+            xDir,
+            y,
+            wPx,
+            hPx,
+            par.frenteAFrente ? !par.flipH : par.flipH,
+            par.flipV,
+            par.rotacao
+          );
 
           if (incluirGuias) {
             ctx.save();
@@ -241,18 +428,77 @@
     }
 
     document.getElementById('inputImagem').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          imagemOriginal = img;
-          renderizarPrancha(document.getElementById('mostrarGuias').checked);
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            estampas.push({
+              nome: file.name,
+              img,
+              flipH: false,
+              flipV: false,
+              rotacao: 0,
+              qtdPares: 4,
+              frenteAFrente: true
+            });
+            indiceAtivo = estampas.length - 1;
+            sincronizarCamposItemAtivo();
+            atualizarListaUI();
+            renderizarPrancha(document.getElementById('mostrarGuias').checked);
+          };
+          img.src = ev.target.result;
         };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+        reader.readAsDataURL(file);
+      });
+
+      e.target.value = '';
+    });
+
+    document.getElementById('btnGirar90').addEventListener('click', () => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].rotacao = (estampas[indiceAtivo].rotacao + 90) % 360;
+      sincronizarCamposItemAtivo();
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('btnFlipH').addEventListener('click', () => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].flipH = !estampas[indiceAtivo].flipH;
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('btnFlipV').addEventListener('click', () => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].flipV = !estampas[indiceAtivo].flipV;
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('rotacaoItem').addEventListener('input', (e) => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].rotacao = parseFloat(e.target.value) || 0;
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('qtdParesItem').addEventListener('input', (e) => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].qtdPares = Math.max(0, parseInt(e.target.value, 10) || 0);
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('frenteAFrenteItem').addEventListener('change', (e) => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].frenteAFrente = e.target.checked;
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
     });
 
     ['corFundo', 'tolerancia', 'folhaW', 'folhaH', 'itemW', 'itemH', 'gapPar', 'gapGrupo', 'gapV', 'margem', 'mostrarGuias'].forEach((id) => {
@@ -265,7 +511,6 @@
       const status = document.getElementById('status');
       status.textContent = 'Gerando PNG limpo (sem guias) a 300 DPI...';
 
-      // Garante que nenhuma linha de guia vá para o arquivo final
       renderizarPrancha(false);
       const imagemSemGuias = canvas.toDataURL('image/png');
       renderizarPrancha(document.getElementById('mostrarGuias').checked);
@@ -295,6 +540,8 @@
       }
     });
 
+    sincronizarCamposItemAtivo();
+    atualizarListaUI();
     renderizarPrancha(true);
   </script>
 </body>
