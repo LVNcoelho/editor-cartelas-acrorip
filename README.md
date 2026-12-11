@@ -1,0 +1,1 @@
+# editor-cartelas-acrorip
