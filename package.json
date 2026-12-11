@@ -1,1 +1,13 @@
-
+{
+  "name": "editor-cartelas-acrorip",
+  "version": "1.0.0",
+  "description": "Editor de cartelas com canal alpha transparente a 300 DPI para AcroRIP V9",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "sharp": "^0.33.5"
+  }
+}
