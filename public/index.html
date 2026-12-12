@@ -181,6 +181,15 @@
         <input type="number" id="qtdParesItem" value="4" min="0" max="200">
       </label>
 
+      <label>Espaço após este bloco (mm):
+        <input type="number" id="espacoAposItem" value="0" step="0.5" min="0" max="100">
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="quebraLinhaItem">
+        Iniciar próxima estampa na linha de baixo ("Enter")
+      </label>
+
       <label class="check-row">
         <input type="checkbox" id="frenteAFrenteItem" checked>
         Colocar par uma de frente para a outra (espelhado)
@@ -313,11 +322,15 @@
     function sincronizarCamposItemAtivo() {
       const rotInput = document.getElementById('rotacaoItem');
       const qtdInput = document.getElementById('qtdParesItem');
+      const espacoInput = document.getElementById('espacoAposItem');
+      const quebraCheck = document.getElementById('quebraLinhaItem');
       const frenteCheck = document.getElementById('frenteAFrenteItem');
 
       if (indiceAtivo < 0 || !estampas[indiceAtivo]) {
         rotInput.value = 0;
         qtdInput.value = 0;
+        espacoInput.value = 0;
+        quebraCheck.checked = false;
         frenteCheck.checked = true;
         return;
       }
@@ -325,6 +338,8 @@
       const item = estampas[indiceAtivo];
       rotInput.value = item.rotacao;
       qtdInput.value = item.qtdPares;
+      espacoInput.value = item.espacoAposMm || 0;
+      quebraCheck.checked = Boolean(item.quebraLinha);
       frenteCheck.checked = item.frenteAFrente;
     }
 
@@ -341,7 +356,9 @@
         div.className = 'item-estampa' + (idx === indiceAtivo ? ' ativa' : '');
 
         const nomeSpan = document.createElement('span');
-        const info = `${item.qtdPares} par(es) | ${item.rotacao}°${item.frenteAFrente ? ' | Frente' : ''}`;
+        const extraEspaco = item.espacoAposMm ? ` | +${item.espacoAposMm}mm` : '';
+        const extraQuebra = item.quebraLinha ? ' | ↵' : '';
+        const info = `${item.qtdPares} par(es) | ${item.rotacao}°${extraEspaco}${extraQuebra}${item.frenteAFrente ? ' | Frente' : ''}`;
         nomeSpan.textContent = `${idx + 1}. ${item.nome} (${info})`;
         nomeSpan.onclick = () => {
           indiceAtivo = idx;
@@ -396,37 +413,55 @@
       const vPx = mmToPx(gapV);
       const larguraPar = (wPx * 2) + parPx;
 
-      const paresParaDesenhar = [];
-      estampas.forEach((est) => {
-        const qtd = Math.max(0, parseInt(est.qtdPares, 10) || 0);
-        for (let q = 0; q < qtd; q++) {
-          paresParaDesenhar.push({
-            img: est.img,
-            flipH: est.flipH,
-            flipV: est.flipV,
-            rotacao: est.rotacao,
-            frenteAFrente: est.frenteAFrente
-          });
+      let cursorX = mPx;
+      let cursorY = mPx;
+      let alturaLinhaAtual = 0;
+
+      const pularParaProximaLinha = (espacoExtraPx = 0) => {
+        if (alturaLinhaAtual > 0) {
+          cursorY += alturaLinhaAtual + vPx + espacoExtraPx;
+          cursorX = mPx;
+          alturaLinhaAtual = 0;
+        } else if (espacoExtraPx > 0) {
+          cursorY += espacoExtraPx;
         }
-      });
+      };
 
-      let idxPar = 0;
-      for (let y = mPx; y + hPx <= canvas.height - mPx && idxPar < paresParaDesenhar.length; y += hPx + vPx) {
-        for (let x = mPx; x + larguraPar <= canvas.width - mPx && idxPar < paresParaDesenhar.length; x += larguraPar + grupoPx) {
-          const par = paresParaDesenhar[idxPar++];
-          const xEsq = x;
-          const xDir = x + wPx + parPx;
+      for (const est of estampas) {
+        const qtd = Math.max(0, parseInt(est.qtdPares, 10) || 0);
+        const espacoExtraPx = mmToPx(Math.max(0, parseFloat(est.espacoAposMm) || 0));
 
-          desenharAdesivo(par.img, xEsq, y, wPx, hPx, par.flipH, par.flipV, par.rotacao);
+        if (qtd === 0) {
+          if (est.quebraLinha || espacoExtraPx > 0) {
+            pularParaProximaLinha(espacoExtraPx);
+          }
+          continue;
+        }
+
+        for (let q = 0; q < qtd; q++) {
+          if (cursorX + larguraPar > canvas.width - mPx) {
+            cursorY += hPx + vPx;
+            cursorX = mPx;
+            alturaLinhaAtual = 0;
+          }
+
+          if (cursorY + hPx > canvas.height - mPx) {
+            break;
+          }
+
+          const xEsq = cursorX;
+          const xDir = cursorX + wPx + parPx;
+
+          desenharAdesivo(est.img, xEsq, cursorY, wPx, hPx, est.flipH, est.flipV, est.rotacao);
           desenharAdesivo(
-            par.img,
+            est.img,
             xDir,
-            y,
+            cursorY,
             wPx,
             hPx,
-            par.frenteAFrente ? !par.flipH : par.flipH,
-            par.flipV,
-            par.rotacao
+            est.frenteAFrente ? !est.flipH : est.flipH,
+            est.flipV,
+            est.rotacao
           );
 
           if (incluirGuias) {
@@ -434,10 +469,21 @@
             ctx.strokeStyle = 'rgba(0, 200, 255, 0.55)';
             ctx.lineWidth = 2;
             ctx.setLineDash([8, 6]);
-            ctx.strokeRect(xEsq, y, wPx, hPx);
-            ctx.strokeRect(xDir, y, wPx, hPx);
+            ctx.strokeRect(xEsq, cursorY, wPx, hPx);
+            ctx.strokeRect(xDir, cursorY, wPx, hPx);
             ctx.restore();
           }
+
+          cursorX += larguraPar + grupoPx;
+          alturaLinhaAtual = Math.max(alturaLinhaAtual, hPx);
+        }
+
+        if (cursorY + hPx > canvas.height - mPx) {
+          break;
+        }
+
+        if (est.quebraLinha || espacoExtraPx > 0) {
+          pularParaProximaLinha(espacoExtraPx);
         }
       }
     }
@@ -459,6 +505,8 @@
               flipV: false,
               rotacao: 0,
               qtdPares: 4,
+              espacoAposMm: 0,
+              quebraLinha: false,
               frenteAFrente: true
             });
             indiceAtivo = estampas.length - 1;
@@ -525,6 +573,20 @@
     document.getElementById('qtdParesItem').addEventListener('input', (e) => {
       if (indiceAtivo < 0) return;
       estampas[indiceAtivo].qtdPares = Math.max(0, parseInt(e.target.value, 10) || 0);
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('espacoAposItem').addEventListener('input', (e) => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].espacoAposMm = Math.max(0, parseFloat(e.target.value) || 0);
+      atualizarListaUI();
+      renderizarPrancha(document.getElementById('mostrarGuias').checked);
+    });
+
+    document.getElementById('quebraLinhaItem').addEventListener('change', (e) => {
+      if (indiceAtivo < 0) return;
+      estampas[indiceAtivo].quebraLinha = e.target.checked;
       atualizarListaUI();
       renderizarPrancha(document.getElementById('mostrarGuias').checked);
     });
